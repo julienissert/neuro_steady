@@ -1,3 +1,4 @@
+#realtime_plotter
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 from collections import deque

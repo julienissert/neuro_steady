@@ -1,4 +1,4 @@
-#bitalino_sensor
+#bitalino_sensor.py
 import time
 import random
 import bitalino
@@ -95,39 +95,59 @@ class BitalinoMock:
 
 class BitalinoReal:
     """Gère la vraie carte Bitalino via Bluetooth."""
-    def __init__(self, mac_address='/dev/cu.BITalino-46-BB'): # ou /dev/tty...
+    def __init__(self, mac_address='/dev/tty.BITalino-46-BB'): # On garde tty !
         self.mac_address = mac_address
         self.device = None
         self.sampling_rate = 1000
-        self.channels = [1, 2, 3] # Canaux selon ton script
+        self.channels = [1, 2, 3] 
 
     def connect(self):
         print(f"[Bitalino] Tentative de connexion à {self.mac_address}...")
-        self.device = bitalino.BITalino(self.mac_address)
-        print(f"[Bitalino] SUCCÈS. Version: {self.device.version()}")
+        try:
+            self.device = bitalino.BITalino(self.mac_address)
+            print(f"[Bitalino] SUCCÈS. Version: {self.device.version()}")
+        except Exception as e:
+            print(f"\n[Erreur Critique Bitalino] Impossible de se connecter : {e}")
+            print("Vérifiez que la carte est allumée et non connectée à un autre logiciel.")
+            # On soulève l'erreur pour que le script principal s'arrête proprement
+            raise e
 
     def start(self):
-        self.device.start(self.sampling_rate, self.channels)
-        print("[Bitalino] Acquisition ON.")
+        try:
+            self.device.start(self.sampling_rate, self.channels)
+            print("[Bitalino] Acquisition ON.")
+        except Exception as e:
+            print(f"[Erreur Bitalino Start] : {e}")
 
     def read(self):
-        """Lit les données disponibles et les formate pour MongoDB."""
-        n_samples = self.device.available()
-        if n_samples == 0:
+        """Lit les données disponibles et les formate pour MongoDB avec tolérance aux erreurs."""
+        if not self.device:
             return None
-        
-        raw_data = self.device.read(n_samples)
-        
-        # Extraction des colonnes (basé sur ton script : -3=PPG, -2=EDA, -1=PZT)
-        # On convertit en liste (.tolist()) car MongoDB n'accepte pas les arrays numpy purs
-        return {
-            "ppg": raw_data[:, -3].tolist(),
-            "eda": raw_data[:, -2].tolist(),
-            "pzt": raw_data[:, -1].tolist()
-        }
+
+        try:
+            # On s'assure de la même logique que ton script de test
+            n_samples = self.device.available()
+            if n_samples == 0:
+                return None
+            
+            raw_data = self.device.read(n_samples)
+            
+            # Extraction identique au script de test
+            return {
+                "ppg": raw_data[:, -3].tolist(),
+                "eda": raw_data[:, -2].tolist(),
+                "pzt": raw_data[:, -1].tolist()
+            }
+        except Exception as e:
+            # En cas de micro-coupure Bluetooth, on ne fait pas planter le script complet !
+            print(f"[Alerte Bitalino] Micro-coupure ou erreur de lecture : {e}")
+            return None
 
     def stop(self):
         if self.device:
-            self.device.stop()
-            self.device.close()
-            print("[Bitalino] Arrêt propre de la carte.")
+            try:
+                self.device.stop()
+                self.device.close()
+                print("[Bitalino] Arrêt propre de la carte.")
+            except Exception as e:
+                print(f"[Bitalino] Erreur lors de l'arrêt : {e}")

@@ -1,3 +1,4 @@
+#main.py
 import time
 import argparse
 from queue import Queue
@@ -8,10 +9,6 @@ from database import MongoDBHandler
 from bitalino_sensor import BitalinoMock, BitalinoReal 
 from modulation_policy import PhysiologicalPolicy
 from browser_controller import BrowserController 
-
-
-# On importe votre contrôleur de navigateur
-from browser_controller import BrowserController
 
 def main():
     parser = argparse.ArgumentParser()
@@ -52,7 +49,6 @@ def main():
     browser = BrowserController()
     policy = PhysiologicalPolicy(experiment_config)
 
-    # ✅ Fonction INTERNE
     def experiment_loop():
         try:
             sensor.connect()
@@ -93,11 +89,9 @@ def main():
         except Exception as e:
             print("Erreur thread expérience :", e)
 
-    # ✅ Thread secondaire
     experiment_thread = threading.Thread(target=experiment_loop, daemon=True)
     experiment_thread.start()
 
-    # ✅ Plot reste dans le main thread
     try:
         plotter.start()
     except KeyboardInterrupt:
@@ -109,10 +103,6 @@ def main():
             "total_scrolls": policy.total_scroll_count
         })
         print("=== DONNÉES SAUVEGARDÉES AVEC SUCCÈS ===")
-
-
-
-
 
 if __name__ == "__main__":
     main()
