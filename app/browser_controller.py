@@ -18,7 +18,7 @@ class BrowserController:
 
     def open_instagram(self):
         print("[Browser] Ouverture d'Instagram Reels...")
-        self.driver.get("https://www.instagram.com/reels/")
+        self.driver.get("https://www.instagram.com/accounts/login/")
         
         print("\n" + "*"*60)
         print("* ACTION REQUISE : Connectez-vous à Instagram si besoin. *")

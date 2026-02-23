@@ -17,5 +17,11 @@ python app/main.py --mode mac
 ```
 
 test instagram credentials
-mail : 'julien.issert.etu@univ-lemans.fr'
-pwd : 'Frigidly3-Padded9-Daunting6-Prissy3-Lushness7'
+mail : 
+```bash
+julien.issert.etu@univ-lemans.fr
+```
+pwd : 
+```bash
+Frigidly3-Padded9-Daunting6-Prissy3-Lushness7
+```
