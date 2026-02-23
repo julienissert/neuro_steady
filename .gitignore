@@ -205,3 +205,34 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# --- ENVIRONNEMENT VIRTUEL ---
+# On ne versionne jamais les bibliothèques installées, seulement le requirements.txt
+venv/
+ENV/
+env/
+
+# --- PYTHON CACHE ---
+# Fichiers compilés qui ralentissent Git et ne servent à rien sur une autre machine
+__pycache__/
+*.py[cod]
+*$py.class
+src/__pycache__/
+
+# --- DONNÉES DE RECHERCHE (RAYS) ---
+# On ignore les résultats bruts pour éviter de versionner des données de test
+# ou des informations potentiellement confidentielles sur les sujets
+raw_results/*.csv
+raw_results/
+
+# --- ANALYSE ET RENDUS ---
+# On ignore les graphiques générés automatiquement (ils seront recréés par le script)
+analysis/plots/
+*.png
+*.pdf
+
+# --- SYSTÈME & IDE ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

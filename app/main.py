@@ -1,3 +1,11 @@
+import sys
+import os
+
+current_dir = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.abspath(os.path.join(current_dir, '..'))
+if project_root not in sys.path:
+    sys.path.append(project_root)
+
 #main.py
 import time
 import argparse
@@ -5,22 +13,30 @@ from queue import Queue
 import threading
 from realtime_plotter import RealTimePlotter
 
-from database import MongoDBHandler 
+from shared.database import MongoDBHandler 
 from bitalino_sensor import BitalinoMock, BitalinoReal 
 from modulation_policy import PhysiologicalPolicy
-from browser_controller import BrowserController 
+from browser_controller import BrowserController
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--mode', type=str, choices=['real', 'mock'], default='mock')
     parser.add_argument('--mac', type=str, default='/dev/cu.BITalino-46-BB')
+    # --- NOUVEAUX ARGUMENTS ---
+    parser.add_argument('--id', type=str, default=None)
+    parser.add_argument('--session', type=str, default=None)
     args = parser.parse_args()
 
     print("\n" + "="*50)
     print("🔬 NEURO-STEADY : PARAMÉTRAGE DU TEST")
     print("="*50)
 
-    run_name = input("Entrez l'identifiant du sujet (ex: 'Sujet_01') : ")
+    # --- AUTOMATISATION DE L'ID (CORRIGÉ) ---
+    if args.id:
+        run_name = args.id
+        print(f"Sujet détecté : {run_name}")
+    else:
+        run_name = input("Entrez l'identifiant du sujet (ex: 'Sujet_01') : ")
 
     print("\nChoisissez la condition expérimentale :")
     print("1. Contrôle")
@@ -36,7 +52,12 @@ def main():
         'cooldown_seconds': 10
     }
 
-    session_id = f"{run_name}_{condition}_{int(time.time())}"
+    # --- AUTOMATISATION DE LA SESSION ---
+    if args.session:
+        session_id = args.session
+    else:
+        session_id = f"{run_name}_{condition}_{int(time.time())}"
+        
     print(f"\n=== DÉMARRAGE SESSION : {session_id} ===")
 
     db = MongoDBHandler()

@@ -46,3 +46,11 @@ class MongoDBHandler:
             "details": details
         })
         print(f"[Event] {event_type} enregistré : {details}")
+        
+    def log_nback_results(self, data):
+        """Enregistre les résultats du test cognitif N-Back."""
+        # On fait une copie pour que Mongo n'altère pas le dico original
+        doc = data.copy()
+        doc["timestamp"] = datetime.utcnow()
+        self.db.nback_results.insert_one(doc)
+        print(f"[MongoDB] Résultats N-Back ({doc.get('Session')}) enregistrés.")
