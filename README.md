@@ -1,5 +1,7 @@
 # neuro-steady
 
+## Lauching the app
+
 ```bash
 cd app
 ```
@@ -13,3 +15,7 @@ python app/main.py --mode mock
 ```bash
 python app/main.py --mode mac
 ```
+
+test instagram credentials
+mail : 'julien.issert.etu@univ-lemans.fr'
+pwd : 'Frigidly3-Padded9-Daunting6-Prissy3-Lushness7'
