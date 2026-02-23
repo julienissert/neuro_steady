@@ -1,6 +1,6 @@
 import csv
 import os
-from src.ns_config import CSV_PATH
+from shared.ns_config import CSV_PATH
 
 def get_participant_status(participant_id):
     """Checks the CSV to see if the subject is NEW, CAN_POST, or COMPLETE."""

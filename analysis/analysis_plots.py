@@ -10,7 +10,7 @@ project_root = os.path.abspath(os.path.join(current_dir, '..'))
 sys.path.append(project_root)
 
 try:
-    from src.ns_config import CSV_PATH, ANALYSIS_DIR, SOFT_GREEN, SOFT_RED
+    from shared.ns_config import CSV_PATH, ANALYSIS_DIR, SOFT_GREEN, SOFT_RED
 except ImportError:
     print("Erreur : Impossible de trouver le package 'src'.")
     sys.exit()

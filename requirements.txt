@@ -1,3 +1,7 @@
-pandas
 matplotlib
-seaborn
+numpy
+pyserial
+pymongo[srv]
+playwright
+selenium
+# Run the `playwright install chromium` command
