@@ -1,0 +1,6 @@
+matplotlib
+numpy
+pyserial
+pymongo[srv]
+playwright
+# Run the `playwright install chromium` command
