@@ -12,7 +12,7 @@ Idéal pour tester le code sans matériel. Lance les 3 phases et génère les gr
 
 ````Bash
 
-python ns\_hub.py --analyze
+python ns_hub.py --analyze
 ````
 
 ### 2\. Protocole Réel (BITalino)
@@ -21,7 +21,7 @@ Utilise cette commande pour une passation scientifique avec le capteur et un ID 
 
 ```Bash  
 
-python ns\_hub.py --id theo --mode real --analyze
+python ns_hub.py --id theo --mode real --analyze
 ```
 
 ### 3\. Analyse Globale de Recherche
@@ -30,7 +30,7 @@ Génère l'intégralité des rapports de la base MongoDB sans lancer de test (mo
 
 ```Bash
 
-python ns\_hub.py --report-all
+python ns_hub.py --report-all
 ```
 ---
 ## 📊 Structure des Résultats (`analysis/plots/`)
@@ -46,7 +46,7 @@ Les graphiques sont automatiquement triés dans l'arborescence suivante pour fac
 ## **ArgumentFonction**
 - `--id` : Définit l'identifiant du sujet (saute le prompt interactif).
 - `--mode`Bascule entre `real` (BITalino) et `mock` (simulation).
-- `--mac`Définit l'adresse Bluetooth du BITalino (défaut : `/dev/cu.BITalino-46-BB`).
+- `--mac`Définit l'adresse Bluetooth du BITalino (défaut : `/dev/tty.BITalino-46-BB`).
 - `--analyze`Déclenche le traçage des graphiques immédiatement après le test.
 - `--report-all`Lance le moteur de rendu global sur l'ensemble de la base de données.🛠️ Installation & Tests
 
@@ -65,8 +65,10 @@ playwright install chromium
 
 ### Identifiants Instagram (Compte Test)
 
--   **Mail** : `julien.issert.etu@univ-lemans.fr`
--   **Password** : `Frigidly3-Padded9-Daunting6-Prissy3-Lushness7`
+-   **Mail** : 
+julien.issert.etu@univ-lemans.fr
+-   **Password** : 
+Frigidly3-Padded9-Daunting6-Prissy3-Lushness7
 # neuro-steady
 
 ## Connecting the card
@@ -76,30 +78,4 @@ playwright install chromium
     - PPG : canal 1
     - EDA : canal 2
     - PZT : canal 3
-
-## Lauching the app
-
-```bash
-cd app
-```
-
-- test mocking sensors data
-```bash
-python app/main.py --mode mock
-```
-
-- test mockwith real sensors data
-```bash
-python app/main.py --mode mac
-```
-
-test instagram credentials
-mail : 
-```bash
-julien.issert.etu@univ-lemans.fr
-```
-pwd : 
-```bash
-Frigidly3-Padded9-Daunting6-Prissy3-Lushness7
-```
 
