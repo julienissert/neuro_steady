@@ -3,6 +3,9 @@ import time
 import random
 import bitalino
 import math
+import platform
+import bitalino
+
 
 class BitalinoMock:
     """Simule la carte Bitalino avec une évolution réaliste du stress dans le temps (4 Phases)."""
@@ -112,24 +115,47 @@ class BitalinoMock:
         print("[Mock] Arrêt simulé.")
         self.start_time = None
 
+
 class BitalinoReal:
-    """Gère la vraie carte Bitalino via Bluetooth."""
-    def __init__(self, mac_address='/dev/tty.BITalino-46-BB'):
-        self.mac_address = mac_address
+    """Gère la vraie carte Bitalino via Bluetooth (Auto-détection Mac/Windows)."""
+    def __init__(self, mac_address=None):
+        # Détection de l'OS
+        self.os_type = platform.system()
+        
+        # Gestion intelligente de l'adresse par défaut
+        if mac_address is None:
+            if self.os_type == 'Windows':
+                # Sur Windows, c'est généralement un port COM
+                self.mac_address = 'COM3' 
+            else:
+                # Sur Mac, c'est un chemin dans /dev/
+                self.mac_address = '/dev/tty.BITalino-46-BB'
+        else:
+            self.mac_address = mac_address
+
+        # Nettoyage spécifique pour Windows : s'assurer que le port est en majuscule (ex: com3 -> COM3)
+        if self.os_type == 'Windows':
+            self.mac_address = self.mac_address.upper()
+
         self.device = None
         self.sampling_rate = 1000
         self.channels = [1, 2, 3] 
-        # On va lire des "paquets" de 100 échantillons à la fois (100 ms d'enregistrement)
         self.samples_to_read = 100
 
     def connect(self):
-        print(f"[Bitalino] Tentative de connexion à {self.mac_address}...")
+        print(f"[Bitalino] Système détecté : {self.os_type}")
+        print(f"[Bitalino] Tentative de connexion sur : {self.mac_address}...")
         try:
+            # La bibliothèque bitalino gère le format 'COMx' pour Win et '/dev/tty' pour Mac
             self.device = bitalino.BITalino(self.mac_address)
             print(f"[Bitalino] SUCCÈS. Version: {self.device.version()}")
         except Exception as e:
-            print(f"\n[Erreur Critique Bitalino] Impossible de se connecter : {e}")
-            print("Vérifiez que la carte est allumée et non connectée à un autre logiciel.")
+            print(f"\n[Erreur Critique Bitalino] Impossible de se connecter sur {self.mac_address}")
+            if self.os_type == 'Windows':
+                print("💡 Conseil Windows : Vérifiez que le port COM correspond bien à celui")
+                print("   indiqué dans vos paramètres Bluetooth (Port Sortant).")
+            else:
+                print("💡 Conseil Mac : Vérifiez que l'appareil est bien jumelé dans vos Réglages Système.")
             raise e
 
     def start(self):
@@ -140,16 +166,13 @@ class BitalinoReal:
             print(f"[Erreur Bitalino Start] : {e}")
 
     def read(self):
-        """Lit les données de la carte de manière bloquante (comme dans le script test)."""
+        """Lit les données de la carte de manière bloquante."""
         if not self.device:
             return None
 
         try:
-            # On demande explicitement 100 échantillons. 
-            # L'API Bitalino va bloquer/attendre jusqu'à ce qu'elle les reçoive !
             raw_data = self.device.read(self.samples_to_read)
             
-            # Vérification de sécurité (si le tableau est vide)
             if len(raw_data) == 0:
                 return None
                 
@@ -160,8 +183,7 @@ class BitalinoReal:
             }
             
         except Exception as e:
-            # Souvent causé par un "Bluetooth timeout"
-            print(f"[Alerte Bitalino] Micro-coupure ou erreur de lecture : {e}")
+            print(f"[Alerte Bitalino] Erreur de lecture : {e}")
             return None
 
     def stop(self):
