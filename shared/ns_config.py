@@ -20,12 +20,15 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 
 # Dossier des données brutes
 RESULTS_DIR = os.path.join(PROJECT_ROOT, "raw_results")
-if not os.path.exists(RESULTS_DIR):
-    os.makedirs(RESULTS_DIR)
-
+os.makedirs(RESULTS_DIR, exist_ok=True)
 CSV_PATH = os.path.join(RESULTS_DIR, "neurosteady_research_data.csv")
 
-# Dossier pour les graphiques (Analyse)
-ANALYSIS_DIR = os.path.join(PROJECT_ROOT, "analysis", "plots")
-if not os.path.exists(ANALYSIS_DIR):
-    os.makedirs(ANALYSIS_DIR)
+# --- NOUVELLE ARBORESCENCE D'ANALYSE ---
+ANALYSIS_ROOT = os.path.join(PROJECT_ROOT, "analysis", "plots")
+SESSIONS_DIR = os.path.join(ANALYSIS_ROOT, "sessions")
+USERS_DIR = os.path.join(ANALYSIS_ROOT, "users")
+GLOBAL_DIR = os.path.join(ANALYSIS_ROOT, "global")
+
+# Création automatique des dossiers
+for folder in [SESSIONS_DIR, USERS_DIR, GLOBAL_DIR]:
+    os.makedirs(folder, exist_ok=True)

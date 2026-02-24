@@ -3,51 +3,83 @@ import subprocess
 import sys
 import os
 import time
-import argparse # Ajout pour lire les arguments de lancement
+import argparse
+from shared.database import MongoDBHandler
+from analysis.research_analyzer import ResearchAnalyzer
 
 def main():
-    # --- LECTURE DES ARGUMENTS DE LANCEMENT ---
-    parser = argparse.ArgumentParser(description="Lancement du protocole NeuroSteady")
-    parser.add_argument('--mode', type=str, choices=['real', 'mock'], default='mock',
-                        help="Mode d'acquisition : 'real' pour le vrai Bitalino, 'mock' pour la simulation.")
+    parser = argparse.ArgumentParser(description="NeuroSteady Hub : Protocole et Analyse")
+    
+    # --- ARGUMENTS DE COMMANDE ---
+    parser.add_argument('--id', type=str, help="ID du sujet (saute le prompt si présent)")
+    
+    # Ajout du paramètre de mode pour basculer entre BITalino réel et simulation
+    parser.add_argument('--mode', type=str, choices=['real', 'mock'], default='mock', 
+                        help="Mode d'acquisition : 'real' pour le BITalino, 'mock' pour simulation")
+    
+    # Paramètre optionnel pour l'adresse MAC (utile pour ton collègue sur Mac)
+    parser.add_argument('--mac', type=str, default='/dev/cu.BITalino-46-BB', 
+                        help="Adresse MAC du BITalino (uniquement en mode 'real')")
+    
+    parser.add_argument('--analyze', action='store_true', help="Générer les rapports de la session après le test")
+    parser.add_argument('--report-all', action='store_true', help="Générer l'intégralité des graphiques de la DB")
+    
     args = parser.parse_args()
 
+    # Initialisation des outils
+    db = MongoDBHandler()
+    analyzer = ResearchAnalyzer(db)
+
+    # --- MODE 1 : GÉNÉRATION DE RAPPORT SEULE ---
+    if args.report_all:
+        print("🚀 Lancement du traitement global de la base de données...")
+        return analyzer.run_full_report()
+
+    # --- MODE 2 : PROTOCOLE DE RECHERCHE COMPLET ---
     print("="*60)
-    print("      NEUROSTEADY SYSTEM : PROTOCOLE COMPLET (v3.10)")
-    print(f"      MODE D'ACQUISITION : {args.mode.upper()}") # Affiche le mode choisi
+    print(f"      NEUROSTEADY SYSTEM : PROTOCOLE COMPLET ({args.mode.upper()})")
     print("="*60)
     
-    # 1. Collecte de l'ID
-    subject_id = input("\n[ID] Entrez l'identifiant du sujet (ex: 'theo') : ")
+    # Collecte de l'identifiant
+    subject_id = args.id if args.id else input("\n[ID] Entrez l'identifiant du sujet (ex: 'theo') : ")
     
-    # Création d'un ID de session unique
+    # Génération d'un session_id unique pour lier toutes les collections
     session_id = f"{subject_id}_{int(time.time())}"
     
-    # --- LA CORRECTION MAGIQUE POUR L'ERREUR "SHARED" ---
-    # On force Python à connaître le dossier racine pour tous les sous-scripts
+    # Configuration de l'environnement pour les imports du dossier 'shared'
     env = os.environ.copy()
     env["PYTHONPATH"] = os.path.abspath(".")
-    # ----------------------------------------------------
-    
-    # 2. PHASE 1 : PRE-TEST (On envoie l'ID, la Session ET le mot "PRE")
+
+    # PHASE 1 : N-Back PRE-TEST
     print(f"\n[PHASE 1] Lancement du N-Back PRE-TEST...")
-    subprocess.run([sys.executable, "test/ns_main.py", subject_id, session_id, "PRE"], cwd=".", env=env)
+    subprocess.run([sys.executable, "test/ns_main.py", subject_id, session_id, "PRE"], env=env)
     
-    # 3. PHASE 2 : SCROLLING INSTAGRAM
-    print(f"\n[PHASE 2] Lancement de la session Instagram (Capteur: {args.mode.upper()})...")
-    print(">>> Appuyez sur Ctrl+C dans ce terminal pour arrêter le scrolling.")
+    # PHASE 2 : Session Instagram avec passage dynamique du mode
+    print(f"\n[PHASE 2] Lancement de la session Instagram (Mode: {args.mode.upper()})...")
     try:
-        # On passe dynamiquement l'argument args.mode à app/main.py
-        subprocess.run([sys.executable, "main.py", "--mode", args.mode, "--id", subject_id, "--session", session_id], cwd="app", env=env)
-    except KeyboardInterrupt:
-        pass 
+        # On transmet le mode et l'éventuelle adresse MAC choisis dans le Hub à l'appli principale
+        subprocess.run([
+            sys.executable, "main.py", 
+            "--mode", args.mode, 
+            "--mac", args.mac,
+            "--id", subject_id, 
+            "--session", session_id
+        ], cwd="app", env=env)
+    except KeyboardInterrupt: 
+        print("\n[Interruption] Session Instagram arrêtée par l'utilisateur.")
     
-    # 4. PHASE 3 : POST-TEST (On envoie l'ID, la Session ET le mot "POST")
+    # PHASE 3 : N-Back POST-TEST
     print(f"\n[PHASE 3] Retour au N-Back POST-TEST...")
-    subprocess.run([sys.executable, "test/ns_main.py", subject_id, session_id, "POST"], cwd=".", env=env)
-    
+    subprocess.run([sys.executable, "test/ns_main.py", subject_id, session_id, "POST"], env=env)
+
+    # --- ANALYSE AUTOMATIQUE ---
+    if args.analyze:
+        print("\n[Analyse] Création des graphiques immédiats (Niveau Session et Sujet)...")
+        analyzer.plot_session(session_id)
+        analyzer.plot_user(subject_id)
+
     print("\n" + "="*60)
-    print("EXPÉRIENCE TERMINÉE.")
+    print("EXPÉRIENCE TERMINÉE ET DONNÉES SÉCURISÉES.")
     print("="*60)
 
 if __name__ == "__main__":
