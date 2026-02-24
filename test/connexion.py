@@ -1,7 +1,7 @@
 import bitalino
 import time
 
-macAddress = '/dev/cu.BITalino-46-BB'
+macAddress = '/dev/tty.BITalino-46-BB'
 
 print(f"1. Tentative d'ouverture de {macAddress}...")
 try:

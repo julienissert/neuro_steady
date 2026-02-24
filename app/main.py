@@ -21,7 +21,7 @@ from browser_controller import BrowserController
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--mode', type=str, choices=['real', 'mock'], default='mock')
-    parser.add_argument('--mac', type=str, default='/dev/cu.BITalino-46-BB')
+    parser.add_argument('--mac', type=str, default='/dev/tty.BITalino-46-BB')
     # --- NOUVEAUX ARGUMENTS ---
     parser.add_argument('--id', type=str, default=None)
     parser.add_argument('--session', type=str, default=None)
@@ -39,8 +39,8 @@ def main():
         run_name = input("Entrez l'identifiant du sujet (ex: 'Sujet_01') : ")
 
     print("\nChoisissez la condition expérimentale :")
-    print("1. Contrôle")
-    print("2. Test")
+    print("1. Contrôle (Suivi des valeurs)")
+    print("2. Test (Modulation via actions)")
     choix_cond = input("Votre choix (1 ou 2) : ")
     condition = 'control' if choix_cond == '1' else 'test'
 

@@ -119,6 +119,8 @@ class BitalinoReal:
         self.device = None
         self.sampling_rate = 1000
         self.channels = [1, 2, 3] 
+        # On va lire des "paquets" de 100 échantillons à la fois (100 ms d'enregistrement)
+        self.samples_to_read = 100
 
     def connect(self):
         print(f"[Bitalino] Tentative de connexion à {self.mac_address}...")
@@ -138,23 +140,27 @@ class BitalinoReal:
             print(f"[Erreur Bitalino Start] : {e}")
 
     def read(self):
-        """Lit les données disponibles et les formate pour MongoDB avec tolérance aux erreurs."""
+        """Lit les données de la carte de manière bloquante (comme dans le script test)."""
         if not self.device:
             return None
 
         try:
-            n_samples = self.device.available()
-            if n_samples == 0:
+            # On demande explicitement 100 échantillons. 
+            # L'API Bitalino va bloquer/attendre jusqu'à ce qu'elle les reçoive !
+            raw_data = self.device.read(self.samples_to_read)
+            
+            # Vérification de sécurité (si le tableau est vide)
+            if len(raw_data) == 0:
                 return None
-            
-            raw_data = self.device.read(n_samples)
-            
+                
             return {
                 "ppg": raw_data[:, -3].tolist(),
                 "eda": raw_data[:, -2].tolist(),
                 "pzt": raw_data[:, -1].tolist()
             }
+            
         except Exception as e:
+            # Souvent causé par un "Bluetooth timeout"
             print(f"[Alerte Bitalino] Micro-coupure ou erreur de lecture : {e}")
             return None
 

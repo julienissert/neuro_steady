@@ -1,4 +1,4 @@
-#realtime_plotter
+#realtime_plotter.py
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 from collections import deque
@@ -40,6 +40,12 @@ class RealTimePlotter:
         return self.line_ppg, self.line_eda, self.line_pzt
 
     def start(self):
-        self.ani = animation.FuncAnimation(self.fig, self.update, interval=100)
+        # --- CORRECTION ICI : Ajout de cache_frame_data=False ---
+        self.ani = animation.FuncAnimation(
+            self.fig, 
+            self.update, 
+            interval=100, 
+            cache_frame_data=False
+        )
         plt.tight_layout()
         plt.show()
