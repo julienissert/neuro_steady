@@ -1,5 +1,6 @@
 import sys
 import os
+import platform # Ajout pour la détection du système
 
 # --- GESTION DES CHEMINS ---
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +16,15 @@ import time
 from shared.ns_config import *
 import shared.ns_data_manager as dm
 
+# --- COMPATIBILITÉ MACOS POUR LES BOUTONS ---
+try:
+    if platform.system() == 'Darwin':
+        from tkmacosx import Button as UniversalButton
+    else:
+        UniversalButton = tk.Button
+except ImportError:
+    UniversalButton = tk.Button
+# ---------------------------------------------
 
 class NeuroSteadyApp:
     def __init__(self, root):
@@ -55,13 +65,18 @@ class NeuroSteadyApp:
         self.entry_id = tk.Entry(self.frame, justify='center', font=("Arial", 14))
         self.entry_id.pack(pady=5)
         
-        tk.Button(self.frame, text="CHECK ID", command=self.check_id, bg=ACCENT_BLUE, fg="white").pack(pady=10)
+        # Utilisation du UniversalButton (tk sur Windows, tkmacosx sur Mac)
+        UniversalButton(self.frame, text="CHECK ID", command=self.check_id, bg=ACCENT_BLUE, fg="white").pack(pady=10)
         
         self.session_label = tk.Label(self.frame, text="Enter ID to see available session", bg=BG_COLOR, fg="gray")
         self.session_label.pack()
         
-        self.btn_start = tk.Button(self.frame, text="START TEST", state="disabled", command=self.start_test, bg="#bdc3c7", fg="white", font=("Arial", 12, "bold"), padx=20)
+        # Utilisation du UniversalButton
+        self.btn_start = UniversalButton(self.frame, text="START TEST", state="disabled", command=self.start_test, bg="#bdc3c7", fg="white", font=("Arial", 12, "bold"), padx=20)
         self.btn_start.pack(pady=20)
+        
+        # Forcer le rafraîchissement pour macOS
+        self.root.update()
 
     def check_id(self):
         user_id = self.entry_id.get()

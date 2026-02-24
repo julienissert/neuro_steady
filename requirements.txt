@@ -5,3 +5,8 @@ pymongo[srv]
 playwright
 selenium
 # Run the `playwright install chromium` command
+
+tkmacosx            # Pour la compatibilité des boutons sur macOS
+pandas
+seaborn
+python-dotenv
