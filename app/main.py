@@ -1,11 +1,3 @@
-import sys
-import os
-
-current_dir = os.path.dirname(os.path.abspath(__file__))
-project_root = os.path.abspath(os.path.join(current_dir, '..'))
-if project_root not in sys.path:
-    sys.path.append(project_root)
-
 #main.py
 import time
 import argparse
@@ -22,7 +14,6 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--mode', type=str, choices=['real', 'mock'], default='mock')
     parser.add_argument('--mac', type=str, default='/dev/tty.BITalino-46-BB')
-    # --- NOUVEAUX ARGUMENTS ---
     parser.add_argument('--id', type=str, default=None)
     parser.add_argument('--session', type=str, default=None)
     args = parser.parse_args()
@@ -31,7 +22,6 @@ def main():
     print("🔬 NEURO-STEADY : PARAMÉTRAGE DU TEST")
     print("="*50)
 
-    # --- AUTOMATISATION DE L'ID (CORRIGÉ) ---
     if args.id:
         run_name = args.id
         print(f"Sujet détecté : {run_name}")
@@ -46,13 +36,12 @@ def main():
 
     experiment_config = {
         'condition': condition,
-        'eda_threshold': 15.0,
+        'eda_threshold': 15.0, # (Maintenu par sécurité, bien que géré dynamiquement par les baselines mnt)
         'ppg_threshold': 600.0,
         'rpm_threshold': 4.0,
         'cooldown_seconds': 10
     }
 
-    # --- AUTOMATISATION DE LA SESSION ---
     if args.session:
         session_id = args.session
     else:
@@ -91,17 +80,20 @@ def main():
                     action, metrics = policy.evaluate_state(data_chunk)
                     db.log_metrics(session_id, metrics)
 
+                    # --- CORRECTION DE L'AFFICHAGE CONSOLE ---
                     print(f"[{time.strftime('%H:%M:%S')}] "
+                          f"[{metrics['state']}] " # Affiche si on est en CALIB, MONIT ou RECOV
                           f"Scrolls: {metrics['total_scrolls']} | "
-                          f"RPM: {metrics['current_rpm']:.1f} | "
+                          f"RPM: {metrics['current_scroll_rpm']:.1f} | "
                           f"EDA: {metrics['mean_eda']:.1f} | "
+                          f"Resp: {metrics['resp_cpm']:.1f} CPM | " # Affichage de la fréquence respi
                           f"Action: {action or 'Aucune'}")
 
                     if action:
                         db.log_event(session_id, "modulation_applied", {
                             "type": action,
                             "eda_at_trigger": metrics['mean_eda'],
-                            "rpm_at_trigger": metrics['current_rpm']
+                            "rpm_at_trigger": metrics['current_scroll_rpm'] # Correction de la clé ici aussi
                         })
                         browser.apply_modulation(action)
 
