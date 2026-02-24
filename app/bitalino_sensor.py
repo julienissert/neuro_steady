@@ -5,7 +5,7 @@ import bitalino
 import math
 
 class BitalinoMock:
-    """Simule la carte Bitalino avec une évolution réaliste du stress dans le temps."""
+    """Simule la carte Bitalino avec une évolution réaliste du stress dans le temps (4 Phases)."""
     def __init__(self):
         self.is_connected = False
         self.start_time = None
@@ -20,63 +20,82 @@ class BitalinoMock:
         self.start_time = time.time()
 
     def read(self):
-        """Génère 100 valeurs avec une montée des biomarqueurs après 2 minutes."""
+        """Génère 100 valeurs avec des phases de repos, montée, plateau et récupération."""
         if not self.start_time:
             return None
             
         elapsed_time = time.time() - self.start_time
         
-        # --- MODÈLE D'ÉVOLUTION DU STRESS ---
-        stress_onset_time = 20.0  # Le stress commence à monter après 120 sec (2 min)
-        ramp_duration = 60.0       # La montée s'étale sur 60 sec
+        # --- NOUVEAU MODÈLE D'ÉVOLUTION DU STRESS (4 PHASES) ---
+        # Vous pouvez ajuster ces durées (en secondes) pour vos tests rapides
+        phase_1_rest = 15.0       # 1. Repos initial
+        phase_2_ramp = 30.0       # 2. Montée du stress (Hyperstimulation due au scroll)
+        phase_3_plateau = 20.0    # 3. Plateau (L'utilisateur est en plein "mindless scrolling")
+        phase_4_recovery = 30.0   # 4. Descente (Récupération suite à une friction ou arrêt)
         
-        # Astuce de dev : Pendant que tu codes, tu peux changer stress_onset_time à 10.0 
-        # pour ne pas avoir à attendre 2 minutes à chaque test !
+        # Calcul des marqueurs de temps (T1, T2, T3, T4)
+        t1 = phase_1_rest
+        t2 = t1 + phase_2_ramp
+        t3 = t2 + phase_3_plateau
+        t4 = t3 + phase_4_recovery
 
-        # Calcul d'un multiplicateur de stress entre 0.0 (repos) et 1.0 (hyperstimulation)
-        if elapsed_time < stress_onset_time:
-            stress_factor = 0.0
+        # Calcul d'un multiplicateur de stress dynamique
+        if elapsed_time < t1:
+            # Phase 1 : Repos total
+            stress_factor = 0.0 
+        elif elapsed_time < t2:
+            # Phase 2 : Montée progressive (de 0.0 à 1.0)
+            stress_factor = (elapsed_time - t1) / phase_2_ramp
+        elif elapsed_time < t3:
+            # Phase 3 : Plateau max
+            # On ajoute une petite ondulation sinusoïdale pour que le plateau ne soit pas 100% plat (plus réaliste)
+            stress_factor = 1.0 + (math.sin(elapsed_time * 0.5) * 0.05)
+        elif elapsed_time < t4:
+            # Phase 4 : Descente / Récupération (de 1.0 vers 0.0)
+            stress_factor = 1.0 - ((elapsed_time - t3) / phase_4_recovery)
         else:
-            stress_factor = min(1.0, (elapsed_time - stress_onset_time) / ramp_duration)
+            # Phase 5 : Retour à l'état de repos final
+            stress_factor = 0.0
+            
+        # Sécurité : on borne la valeur entre 0.0 et 1.0
+        stress_factor = max(0.0, min(1.0, stress_factor))
 
-        # --- DÉFINITION DES PLAGES DE VALEURS (Repos vs Stress) ---
+        # --- DÉFINITION DES PLAGES DE VALEURS ---
         
-        # 1. EDA (Conductance cutanée) : Montée très nette liée à la sudation/charge cognitive
+        # 1. EDA : Montée très nette liée à la charge cognitive
         base_eda = 5.0
         stress_eda = 20.0
-        current_eda_mean = base_eda + stress_factor * (stress_eda - base_eda)
+        # Ajout d'une dérive lente "organique" (Slow drift typique de la conductance cutanée)
+        eda_drift = math.sin(elapsed_time * 0.1) * 1.5 
+        current_eda_mean = base_eda + (stress_factor * (stress_eda - base_eda)) + eda_drift
         
-        # 2. PPG (Rythme Cardiaque) : Augmentation de la fréquence et de l'amplitude
+        # 2. PPG : Augmentation de la fréquence et de l'amplitude
         base_ppg = 500.0
         stress_ppg = 650.0
         current_ppg_mean = base_ppg + stress_factor * (stress_ppg - base_ppg)
-        # Fréquence cardiaque (1 Hz au repos -> 1.5 Hz sous stress)
-        hr_freq = 1.0 + (stress_factor * 0.5)
+        hr_freq = 1.0 + (stress_factor * 0.5) # Fréquence cardiaque (1 Hz repos -> 1.5 Hz stress)
 
-        # 3. PZT (Respiration) : Le souffle devient plus court et rapide
+        # 3. PZT : Le souffle devient plus court et rapide
         base_pzt = 520.0
-        # Fréquence respiratoire (0.25 Hz = 15 cycles/min -> 0.4 Hz = 24 cycles/min)
-        resp_freq = 0.25 + (stress_factor * 0.15)
-        pzt_variance = 5 + (stress_factor * 15) # Le signal devient plus erratique sous stress
+        resp_freq = 0.25 + (stress_factor * 0.15) # Fréquence respiratoire (15 -> 24 cycles/min)
+        pzt_variance = 5 + (stress_factor * 15)
 
         # --- GÉNÉRATION DES 100 ÉCHANTILLONS ---
         ppg_data = []
         eda_data = []
         pzt_data = []
 
-        # On génère 100 points représentant 100 millisecondes d'évolution
         for i in range(100):
-            t = elapsed_time + (i * 0.001) # Temps exact pour la sinusoïde
+            t = elapsed_time + (i * 0.001)
 
             # Onde PPG (Cardiaque) + bruit naturel
             ppg_wave = math.sin(2 * math.pi * hr_freq * t) * 40
             ppg_data.append(current_ppg_mean + ppg_wave + random.uniform(-10, 10))
 
-            # Onde EDA (Stress) + petits pics aléatoires (Phasic Skin Conductance Responses)
+            # Onde EDA (Stress) + pics phasiques aléatoires
             eda_noise = random.uniform(-0.5, 0.5) 
-            # Simule de gros pics soudains de stress quand le facteur de stress est haut
             if stress_factor > 0.5 and random.random() > 0.98:
-                eda_noise += random.uniform(2, 5) 
+                eda_noise += random.uniform(2, 5) # Simule une réponse galvanique soudaine
             eda_data.append(current_eda_mean + eda_noise)
 
             # Onde PZT (Respiration)
@@ -95,7 +114,7 @@ class BitalinoMock:
 
 class BitalinoReal:
     """Gère la vraie carte Bitalino via Bluetooth."""
-    def __init__(self, mac_address='/dev/tty.BITalino-46-BB'): # On garde tty !
+    def __init__(self, mac_address='/dev/tty.BITalino-46-BB'):
         self.mac_address = mac_address
         self.device = None
         self.sampling_rate = 1000
@@ -109,7 +128,6 @@ class BitalinoReal:
         except Exception as e:
             print(f"\n[Erreur Critique Bitalino] Impossible de se connecter : {e}")
             print("Vérifiez que la carte est allumée et non connectée à un autre logiciel.")
-            # On soulève l'erreur pour que le script principal s'arrête proprement
             raise e
 
     def start(self):
@@ -125,21 +143,18 @@ class BitalinoReal:
             return None
 
         try:
-            # On s'assure de la même logique que ton script de test
             n_samples = self.device.available()
             if n_samples == 0:
                 return None
             
             raw_data = self.device.read(n_samples)
             
-            # Extraction identique au script de test
             return {
                 "ppg": raw_data[:, -3].tolist(),
                 "eda": raw_data[:, -2].tolist(),
                 "pzt": raw_data[:, -1].tolist()
             }
         except Exception as e:
-            # En cas de micro-coupure Bluetooth, on ne fait pas planter le script complet !
             print(f"[Alerte Bitalino] Micro-coupure ou erreur de lecture : {e}")
             return None
 
