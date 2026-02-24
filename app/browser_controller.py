@@ -12,7 +12,6 @@ class BrowserController:
         
         try:
             self.driver = webdriver.Chrome(options=chrome_options)
-            # NOUVEAU : On va stocker l'URL de la vidéo en cours
             self.last_url = "" 
         except Exception as e:
             print(f"[Erreur Browser] Impossible de lancer Chrome : {e}")
@@ -54,86 +53,73 @@ class BrowserController:
         return False
 
     def apply_modulation(self, action):
-        """
-        Applique une friction comportementale ou visuelle directement sur l'écran du sujet.
-        """
         if not action:
             return
 
-        print(f"[Browser] Application de la modulation : {action}")
+        print(f"[Browser] Action : {action}")
 
-        if action == "overlay_pause_2s":
-            # ---> PAUSE PHYSIOLOGIQUE
-            # Création d'un "rideau noir" qui bloque la vidéo pendant 2 secondes
-            js_pause = """
-            let overlay = document.createElement('div');
-            overlay.id = 'neuro-overlay';
-            overlay.style.position = 'fixed';
-            overlay.style.top = '0';
-            overlay.style.left = '0';
-            overlay.style.width = '100vw';
-            overlay.style.height = '100vh';
-            overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.9)'; // Noir à 90% d'opacité
-            overlay.style.color = 'white';
-            overlay.style.display = 'flex';
-            overlay.style.flexDirection = 'column';
-            overlay.style.justifyContent = 'center';
-            overlay.style.alignItems = 'center';
-            overlay.style.fontFamily = 'sans-serif';
-            overlay.style.fontSize = '30px';
-            overlay.style.zIndex = '999999';
-            
-            overlay.innerHTML = '<b>Pause Physiologique</b><br><br><span style="font-size:20px;">Régulation cardiaque en cours...</span>';
-            document.body.appendChild(overlay);
-            
-            // On retire le rideau après 2000 millisecondes (2 secondes)
-            setTimeout(() => { 
-                let el = document.getElementById('neuro-overlay');
-                if(el) el.remove(); 
-            }, 2000);
+        if action == "show_calibration_ui":
+            js_calib = """
+            if(!document.getElementById('neuro-calib')) {
+                let banner = document.createElement('div');
+                banner.id = 'neuro-calib';
+                banner.style.position = 'fixed';
+                banner.style.bottom = '10px';
+                banner.style.right = '10px';
+                banner.style.backgroundColor = '#3498db';
+                banner.style.color = 'white';
+                banner.style.padding = '10px';
+                banner.style.borderRadius = '5px';
+                banner.style.zIndex = '999999';
+                banner.innerText = '⏱️ Calibration physiologique en cours (2 min)...';
+                document.body.appendChild(banner);
+            }
             """
-            try:
-                self.driver.execute_script(js_pause)
-            except Exception as e:
-                print(f"[Erreur Browser] Impossible d'appliquer la pause : {e}")
+            self._safe_execute(js_calib)
 
-        elif action == "double_scroll_required":
-            # ---> FRICTION DE SCROLL (MINDLESS SCROLLING)
-            # Affiche un bandeau très visible indiquant qu'un effort supplémentaire est requis
-            js_friction = """
-            let banner = document.createElement('div');
-            banner.id = 'neuro-banner';
-            banner.style.position = 'fixed';
-            banner.style.top = '50px';
-            banner.style.left = '50%';
-            banner.style.transform = 'translateX(-50%)';
-            banner.style.backgroundColor = '#e74c3c'; // Rouge d'alerte
-            banner.style.color = 'white';
-            banner.style.padding = '15px 30px';
-            banner.style.borderRadius = '8px';
-            banner.style.fontFamily = 'sans-serif';
-            banner.style.fontWeight = 'bold';
-            banner.style.fontSize = '20px';
-            banner.style.zIndex = '999999';
-            banner.style.boxShadow = '0 4px 6px rgba(0,0,0,0.3)';
-            banner.innerText = '⚠️ Défilement trop rapide : Action requise !';
-            
-            document.body.appendChild(banner);
-            
-            setTimeout(() => { 
-                let el = document.getElementById('neuro-banner');
-                if(el) el.remove(); 
-            }, 1500);
+        elif action == "hide_calibration_ui":
+            self._safe_execute("let el = document.getElementById('neuro-calib'); if(el) el.remove();")
+
+        elif action == "hard_block_start" or action == "hard_block_update":
+            js_block = """
+            if(!document.getElementById('neuro-hard-block')) {
+                let overlay = document.createElement('div');
+                overlay.id = 'neuro-hard-block';
+                overlay.style.position = 'fixed';
+                overlay.style.top = '0'; left: '0'; width = '100vw'; height = '100vh';
+                overlay.style.backgroundColor = 'rgba(236, 240, 241, 0.95)'; // Fond clair apaisant
+                overlay.style.color = '#2c3e50';
+                overlay.style.display = 'flex';
+                overlay.style.flexDirection = 'column';
+                overlay.style.justifyContent = 'center';
+                overlay.style.alignItems = 'center';
+                overlay.style.fontFamily = 'sans-serif';
+                overlay.style.zIndex = '999999';
+                
+                overlay.innerHTML = `
+                    <h1 style="font-size: 40px; margin-bottom:10px;">Surcharge Cognitive Détectée</h1>
+                    <p style="font-size: 20px; max-width: 600px; text-align: center;">
+                        Votre corps montre des signes de stress numérique (Système Nerveux Sympathique activé).<br><br>
+                        <b>Respirez lentement (6 à 12 cycles/min).</b><br>
+                        L'interface se débloquera quand vos constantes cardiaques et cutanées seront stabilisées.
+                    </p>
+                `;
+                document.body.appendChild(overlay);
+            }
             """
-            try:
-                self.driver.execute_script(js_friction)
-            except Exception as e:
-                print(f"[Erreur Browser] Impossible d'appliquer la friction : {e}")
+            self._safe_execute(js_block)
+
+        elif action == "hard_block_end":
+            self._safe_execute("let el = document.getElementById('neuro-hard-block'); if(el) el.remove();")
+
+    def _safe_execute(self, script):
+        """Fonction utilitaire pour éviter les crashs si la page charge."""
+        try:
+            self.driver.execute_script(script)
+        except Exception as e:
+            pass
 
     def close(self):
-        """
-        Ferme proprement le navigateur à la fin de l'expérience.
-        """
         print("[Browser] Fermeture du navigateur...")
         if hasattr(self, 'driver'):
             self.driver.quit()
