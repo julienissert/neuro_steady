@@ -43,7 +43,12 @@ Les graphiques sont automatiquement triés dans l'arborescence suivante pour fac
 
 ## ⚙️ Configuration & Arguments
 
-## **ArgumentFonction**`--id`Définit l'identifiant du sujet (saute le prompt interactif).`--mode`Bascule entre `real` (BITalino) et `mock` (simulation).`--mac`Définit l'adresse Bluetooth du BITalino (défaut : `/dev/cu.BITalino-46-BB`).`--analyze`Déclenche le traçage des graphiques immédiatement après le test.`--report-all`Lance le moteur de rendu global sur l'ensemble de la base de données.🛠️ Installation & Tests
+## **ArgumentFonction**
+- `--id` : Définit l'identifiant du sujet (saute le prompt interactif).
+- `--mode`Bascule entre `real` (BITalino) et `mock` (simulation).
+- `--mac`Définit l'adresse Bluetooth du BITalino (défaut : `/dev/cu.BITalino-46-BB`).
+- `--analyze`Déclenche le traçage des graphiques immédiatement après le test.
+- `--report-all`Lance le moteur de rendu global sur l'ensemble de la base de données.🛠️ Installation & Tests
 
 ### Installation des dépendances
 
