@@ -28,7 +28,7 @@ class BitalinoMock:
         
         # --- NOUVEAU MODÈLE D'ÉVOLUTION DU STRESS (4 PHASES) ---
         # Vous pouvez ajuster ces durées (en secondes) pour vos tests rapides
-        phase_1_rest = 15.0       # 1. Repos initial
+        phase_1_rest = 120.0       # 1. Repos initial
         phase_2_ramp = 30.0       # 2. Montée du stress (Hyperstimulation due au scroll)
         phase_3_plateau = 20.0    # 3. Plateau (L'utilisateur est en plein "mindless scrolling")
         phase_4_recovery = 30.0   # 4. Descente (Récupération suite à une friction ou arrêt)

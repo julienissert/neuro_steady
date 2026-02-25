@@ -1,4 +1,3 @@
-#main.py
 import time
 import argparse
 from queue import Queue
@@ -36,7 +35,7 @@ def main():
 
     experiment_config = {
         'condition': condition,
-        'eda_threshold': 15.0, # (Maintenu par sécurité, bien que géré dynamiquement par les baselines mnt)
+        'eda_threshold': 15.0, 
         'ppg_threshold': 600.0,
         'rpm_threshold': 4.0,
         'cooldown_seconds': 10
@@ -80,24 +79,24 @@ def main():
                     action, metrics = policy.evaluate_state(data_chunk)
                     db.log_metrics(session_id, metrics)
 
-                    # --- CORRECTION DE L'AFFICHAGE CONSOLE ---
+                    # --- CORRECTION ICI : On utilise avg_scroll_rpm et mean_pzt ---
                     print(f"[{time.strftime('%H:%M:%S')}] "
-                          f"[{metrics['state']}] " # Affiche si on est en CALIB, MONIT ou RECOV
+                          f"[{metrics['state']}] " 
                           f"Scrolls: {metrics['total_scrolls']} | "
-                          f"RPM: {metrics['current_scroll_rpm']:.1f} | "
+                          f"Vit. Scroll: {metrics['avg_scroll_rpm']:.1f} RPM | "
                           f"EDA: {metrics['mean_eda']:.1f} | "
-                          f"Resp: {metrics['resp_cpm']:.1f} CPM | " # Affichage de la fréquence respi
+                          f"PZT: {metrics['mean_pzt']:.1f} | "
                           f"Action: {action or 'Aucune'}")
 
                     if action:
                         db.log_event(session_id, "modulation_applied", {
                             "type": action,
                             "eda_at_trigger": metrics['mean_eda'],
-                            "rpm_at_trigger": metrics['current_scroll_rpm'] # Correction de la clé ici aussi
+                            "rpm_at_trigger": metrics['avg_scroll_rpm'] # <-- CORRECTION ICI AUSSI
                         })
                         browser.apply_modulation(action)
 
-                time.sleep(0.5)
+                # PLUS DE TIME.SLEEP ICI ! On boucle à la vitesse d'envoi du BITalino
 
         except Exception as e:
             print("Erreur thread expérience :", e)
