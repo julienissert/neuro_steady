@@ -10,18 +10,18 @@ class MongoDBHandler:
             self.client = MongoClient(uri, serverSelectionTimeoutMS=2000)
             self.client.admin.command('ping') # Vérifie que la connexion est bien active
             self.db = self.client[db_name]
-            
+
             # --- NOUVEAU : Création explicite des collections manquantes ---
             collections_requises = [
-                'sessions', 
-                'biometrics_raw', 
-                'metrics_calc', 
-                'events', 
+                'sessions',
+                'biometrics_raw',
+                'metrics_calc',
+                'events',
                 'nback_results'
             ]
-            
+
             collections_existantes = self.db.list_collection_names()
-            
+
             for col_name in collections_requises:
                 if col_name not in collections_existantes:
                     try:
@@ -29,16 +29,16 @@ class MongoDBHandler:
                         print(f"[Database] Création de la nouvelle collection : '{col_name}'")
                     except CollectionInvalid:
                         pass # Sécurité au cas où la collection soit créée entre-temps
-            
+
             # Définition des 5 collections
             self.sessions_col = self.db['sessions']
             self.raw_data_col = self.db['biometrics_raw']
             self.metrics_col = self.db['metrics_calc']
             self.events_col = self.db['events']
-            self.nback_col = self.db['nback_results'] 
-            
+            self.nback_col = self.db['nback_results']
+
             print(f"[Database] Connecté avec succès à MongoDB (Base: {db_name})")
-            
+
         except ConnectionFailure:
             print("[Erreur Database] MongoDB introuvable. Avez-vous lancé le service (mongod) ?")
             self.db = None
@@ -104,12 +104,12 @@ class MongoDBHandler:
         }
         try:
             self.events_col.insert_one(document)
-            
+
             if event_name == "session_end":
                 self.sessions_col.update_one(
                     {"session_id": session_id},
                     {"$set": {
-                        "status": "completed", 
+                        "status": "completed",
                         "timestamp_end": time.time(),
                         "final_scrolls": event_data.get("total_scrolls", 0)
                     }}
@@ -119,9 +119,9 @@ class MongoDBHandler:
 
     def log_nback_results(self, nback_data):
         if self.db is None or not nback_data: return
-        
+
         nback_data["timestamp"] = time.time()
-        
+
         try:
             self.nback_col.insert_one(nback_data)
         except Exception as e:
