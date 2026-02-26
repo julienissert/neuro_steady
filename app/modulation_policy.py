@@ -1,5 +1,8 @@
 import numpy as np
 import time
+import numpy as np
+from biosppy.signals import resp, bvp,eda
+# On ignore l'EDA pour l'instant comme tu as dit
 
 class PhysiologicalPolicy:
     def __init__(self, config):
@@ -25,7 +28,14 @@ class PhysiologicalPolicy:
         # --- NOUVEAU : Buffer glissant pour calculer la fréquence respiratoire ---
         # On garde les 15 dernières secondes en mémoire (15 sec * 1000 échantillons/sec = 15000)
         self.pzt_buffer = []
-        self.max_pzt_buffer_size = 15000 
+        self.max_pzt_buffer_size = 1500 
+
+        self.sampling_rate = 100  # BioSPPy a absolument besoin de la fréquence d'échantillonnage
+        
+        # Buffers pour BioSPPy (on garde par exemple 10-15 secondes de signal)
+        self.raw_buffer = {'pzt': [], 'ppg': [], 'eda': []}
+        self.buffer_duration = 15 # secondes
+        self.max_buffer_size = self.sampling_rate * self.buffer_duration
 
     def register_scroll(self):
         self.total_scroll_count += 1
@@ -38,82 +48,113 @@ class PhysiologicalPolicy:
     def evaluate_state(self, bio_data_chunk):
         current_time = time.time()
         
-        # Calcul du temps écoulé en minutes depuis le début de la session
+        
+        # 1. Mise à jour des buffers
+        for key in ['pzt', 'ppg', 'eda']:
+            if key in bio_data_chunk:
+                self.raw_buffer[key].extend(bio_data_chunk[key])
+                # Ajustement automatique à la fréquence (ex: 1500 points pour 15s à 100Hz)
+                if len(self.raw_buffer[key]) > self.max_buffer_size:
+                    self.raw_buffer[key] = self.raw_buffer[key][-self.max_buffer_size:]
+
+        current_resp_rate = 0.0
+        current_heart_rate = 0.0
+        current_eda_clean = 0.0
+
+        # On lance le calcul dès qu'on a 10 secondes de données
+        if len(self.raw_buffer['pzt']) >= (self.sampling_rate * 10):
+            try:
+                # --- RESPIRATION ---
+                
+                # On s'assure que le signal est bien un array numpy
+                r_out = resp.resp(signal=np.array(self.raw_buffer['pzt']), 
+                    sampling_rate=self.sampling_rate, show=False)
+                
+                if len(r_out['resp_rate']) > 0:
+                    # On multiplie par 60 pour convertir Hz -> RPM
+                    current_resp_rate = float(r_out['resp_rate'][-1]) * 60.0
+
+                # --- CARDIAQUE ---
+                b_out = bvp.bvp(signal=np.array(self.raw_buffer['ppg']), 
+                                sampling_rate=self.sampling_rate, show=False)
+                if len(b_out['heart_rate']) > 0:
+                    current_heart_rate = float(b_out['heart_rate'][-1])
+                
+                # --- EDA (Seulement si importé) ---
+                try:
+                    e_out = eda.eda(signal=np.array(self.raw_buffer['eda']), 
+                                    sampling_rate=self.sampling_rate, show=False)
+                    current_eda_clean = float(np.mean(e_out['filtered']))
+                except:
+                    current_eda_clean = 0.0
+
+            except Exception as e:
+                # Si tu vois ce message, c'est que le signal est trop haché
+                print(f"BioSPPy Processing Error: {e}")
+
+       
+        # 3. Calcul du scroll
         elapsed_minutes = (current_time - self.session_start_time) / 60.0
-        if elapsed_minutes <= 0: elapsed_minutes = 0.0001 # Évite la division par zéro
-        
-        # 1. Calcul direct des moyennes brutes du chunk
-        mean_eda = float(np.mean(bio_data_chunk['eda'])) if len(bio_data_chunk.get('eda', [])) > 0 else 0.0
-        mean_ppg = float(np.mean(bio_data_chunk['ppg'])) if len(bio_data_chunk.get('ppg', [])) > 0 else 0.0
-        mean_pzt = float(np.mean(bio_data_chunk['pzt'])) if len(bio_data_chunk.get('pzt', [])) > 0 else 0.0
-        
-        # Proxy simple pour la VRC
-        current_hrv_proxy = float(np.var(bio_data_chunk['ppg'])) if len(bio_data_chunk.get('ppg', [])) > 0 else 0.0
-        
-        # 2. Calcul de la vitesse moyenne de scroll
+        if elapsed_minutes <= 0: elapsed_minutes = 0.0001
         avg_scroll_rpm = self.total_scroll_count / elapsed_minutes
-        
-        # 3. Dictionnaire des métriques pour la base de données
+
+        # 4. Préparation des métriques pour le retour
         metrics = {
             "state": self.state,
-            "mean_eda": mean_eda,
-            "mean_ppg": mean_ppg,
-            "mean_pzt": mean_pzt,                 # Moyenne de la respiration
-            "avg_scroll_rpm": avg_scroll_rpm,     # Vitesse moyenne de scroll
-            "total_scrolls": self.total_scroll_count # Nombre total garanti
+            "resp_rate": current_resp_rate,     # Respirations par minute
+            "heart_rate": current_heart_rate,   # Battements par minute
+            "eda_clean": current_eda_clean,     # Signal EDA filtré
+            "avg_scroll_rpm": avg_scroll_rpm,
+            "total_scrolls": self.total_scroll_count
         }
-        
+
         action = None
 
-        if self.condition == 'control':
-            return action, metrics
-
         # ==========================================
-        # ETAT 1 : CALIBRATION (2 premières minutes)
+        # ETAT 1 : CALIBRATION
         # ==========================================
         if self.state == "CALIBRATION":
             if current_time - self.session_start_time < self.calibration_duration:
-                self.calibration_data['eda'].append(mean_eda)
-                self.calibration_data['ppg'].append(mean_ppg)
-                self.calibration_data['pzt_cpm'].append(mean_pzt) # Utilise la moyenne brute
+                # On stocke les fréquences calculées pour faire la moyenne à la fin
+                if current_resp_rate > 0:
+                    self.calibration_data['pzt_cpm'].append(current_resp_rate)
+                if current_heart_rate > 0:
+                    self.calibration_data['ppg'].append(current_heart_rate)
+                self.calibration_data['eda'].append(current_eda_clean)
+                
                 return "show_calibration_ui", metrics
             else:
+                # Calcul des baselines physiologiques réelles
                 self.baseline['eda'] = float(np.mean(self.calibration_data['eda']))
-                self.baseline['ppg'] = float(np.mean(self.calibration_data['ppg']))
-                self.baseline['pzt'] = float(np.mean(self.calibration_data['pzt_cpm']))
-                self.baseline['hrv_variance'] = float(np.var(self.calibration_data['ppg']))
+                self.baseline['heart_rate'] = float(np.mean(self.calibration_data['ppg']))
+                self.baseline['resp_rate'] = float(np.mean(self.calibration_data['pzt_cpm']))
                 self.state = "MONITORING"
                 return "hide_calibration_ui", metrics
 
         # ==========================================
-        # ETAT 2 : MONITORING (Surveillance active)
+        # ETAT 2 : MONITORING
         # ==========================================
         elif self.state == "MONITORING":
-            stress_ppg = self.baseline['ppg'] * 1.20 
-            hrv_drop = self.baseline['hrv_variance'] * 0.50 
-            
-            if mean_eda > self.baseline['eda'] * 1.5:
-                self.last_eda_peak_time = current_time
-
-            is_stressed = (mean_ppg > stress_ppg) or (current_hrv_proxy < hrv_drop)
+            # Ex: Stress si Rythme Cardiaque augmente de 20% OU Respiration > 25 RPM
+            is_stressed_heart = current_heart_rate > (self.baseline['heart_rate'] * 1.20)
+            is_stressed_resp = current_resp_rate > 25  # Seuil typique de tachypnée
             is_mindless_scrolling = avg_scroll_rpm > 10 
             
-            if is_stressed or is_mindless_scrolling:
+            if is_stressed_heart or is_stressed_resp or is_mindless_scrolling:
                 self.state = "RECOVERY"
                 self.recovery_start_time = current_time
                 action = "hard_block_start"
 
         # ==========================================
-        # ETAT 3 : RECOVERY (Verrouillage physiologique)
+        # ETAT 3 : RECOVERY
         # ==========================================
         elif self.state == "RECOVERY":
-            recovery_ppg = self.baseline['ppg'] * 1.10
-            hrv_ok = current_hrv_proxy > (self.baseline['hrv_variance'] * 0.85)
-            eda_calm = (current_time - self.last_eda_peak_time) > 90.0 
-            
+            # On attend que le rythme cardiaque redescende près de la baseline
+            heart_ok = current_heart_rate < (self.baseline['heart_rate'] * 1.10)
+            resp_ok = current_resp_rate < (self.baseline['resp_rate'] * 1.15)
             minimum_pause_elapsed = (current_time - self.recovery_start_time) > 60.0 
 
-            if minimum_pause_elapsed and mean_ppg < recovery_ppg and hrv_ok and eda_calm:
+            if minimum_pause_elapsed and heart_ok and resp_ok:
                 self.state = "MONITORING"
                 action = "hard_block_end"
             else:

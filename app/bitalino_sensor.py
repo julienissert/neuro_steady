@@ -138,7 +138,7 @@ class BitalinoReal:
 
         self.device = None
         self.sampling_rate = 100
-        self.channels = [1, 2, 3] 
+        self.channels = [0,1,2] 
         self.samples_to_read = 100
 
     def connect(self):
@@ -176,9 +176,9 @@ class BitalinoReal:
                 return None
                 
             return {
-                "ppg": raw_data[:, -3].tolist(),
-                "eda": raw_data[:, -2].tolist(),
-                "pzt": raw_data[:, -1].tolist()
+                "ppg": raw_data[:, 5].tolist(),
+                "eda": raw_data[:, 6].tolist(),
+                "pzt": raw_data[:, 7].tolist()
             }
             
         except Exception as e:

@@ -74,32 +74,37 @@ def main():
 
                 if data_chunk:
                     data_queue.put(data_chunk)
-
                     db.log_biometrics(session_id, data_chunk)
+                    
+                    # Appel de la nouvelle fonction qui utilise BioSPPy
                     action, metrics = policy.evaluate_state(data_chunk)
                     db.log_metrics(session_id, metrics)
 
-                    # --- CORRECTION ICI : On utilise avg_scroll_rpm et mean_pzt ---
+                    # --- MISE À JOUR DES NOMS DE CLÉS ICI ---
+                    # On utilise 'eda_clean', 'resp_rate' (PZT) et 'heart_rate' (PPG)
+                    
                     print(f"[{time.strftime('%H:%M:%S')}] "
-                          f"[{metrics['state']}] " 
-                          f"Scrolls: {metrics['total_scrolls']} | "
-                          f"Vit. Scroll: {metrics['avg_scroll_rpm']:.1f} RPM | "
-                          f"EDA: {metrics['mean_eda']:.1f} | "
-                          f"PZT: {metrics['mean_pzt']:.1f} | "
-                          f"Action: {action or 'Aucune'}")
+                        f"[{metrics['state']}] " 
+                        f"Scrolls: {metrics['total_scrolls']} | "
+                        f"Vit. Scroll: {metrics['avg_scroll_rpm']:.1f} RPM | "
+                        f"HR: {metrics['heart_rate']:.1f} BPM | " # Battements par minute
+                        f"Resp: {metrics['resp_rate']:.1f} RPM | " # Respirations par minute
+                        f"Action: {action or 'Aucune'}")
 
                     if action:
                         db.log_event(session_id, "modulation_applied", {
                             "type": action,
-                            "eda_at_trigger": metrics['mean_eda'],
-                            "rpm_at_trigger": metrics['avg_scroll_rpm'] # <-- CORRECTION ICI AUSSI
+                            "eda_at_trigger": metrics['eda_clean'], # Nouveau nom
+                            "resp_at_trigger": metrics['resp_rate'], # Nouveau nom
+                            "rpm_at_trigger": metrics['avg_scroll_rpm']
                         })
                         browser.apply_modulation(action)
 
-                # PLUS DE TIME.SLEEP ICI ! On boucle à la vitesse d'envoi du BITalino
-
         except Exception as e:
+            # Ce print vous affichera désormais des erreurs plus précises s'il y en a d'autres
             print("Erreur thread expérience :", e)
+            import traceback
+            traceback.print_exc() # Optionnel : pour voir exactement quelle ligne a planté
 
     experiment_thread = threading.Thread(target=experiment_loop, daemon=True)
     experiment_thread.start()

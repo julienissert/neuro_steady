@@ -10,3 +10,4 @@ tkmacosx            # Pour la compatibilité des boutons sur macOS
 pandas
 seaborn
 python-dotenv
+biosppy
