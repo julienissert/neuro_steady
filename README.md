@@ -23,7 +23,7 @@ Utilise cette commande pour une passation scientifique avec le capteur et un ID 
 
 python ns_hub.py --id theo --mode real --analyze
 python ns_hub.py --analyze --mode real --mac COM3
- python ns_hub.py --analyze --mode real --mac /dev/tty.BITalino-46-BB
+python ns_hub.py --analyze --mode real --mac /dev/tty.BITalino-46-BB
 ```
 
 ### 3\. Analyse Globale de Recherche

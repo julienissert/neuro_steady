@@ -125,7 +125,7 @@ class BitalinoReal:
         if mac_address is None:
             if self.os_type == 'Windows':
                 # Sur Windows, c'est généralement un port COM
-                self.mac_address = 'COM3' 
+                self.mac_address = 'COM4' 
             else:
                 # Sur Mac, c'est un chemin dans /dev/
                 self.mac_address = '/dev/tty.BITalino-46-BB'
@@ -137,7 +137,7 @@ class BitalinoReal:
             self.mac_address = self.mac_address.upper()
 
         self.device = None
-        self.sampling_rate = 1000
+        self.sampling_rate = 100
         self.channels = [1, 2, 3] 
         self.samples_to_read = 100
 
