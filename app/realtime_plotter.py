@@ -22,38 +22,45 @@ class RealTimePlotter:
         self.axs[1].set_title("EDA (Activité électrodermale)")
         self.axs[2].set_title("PZT (Respiration)")
 
-        for ax in self.axs:
+        for i, ax in enumerate(self.axs):
             ax.set_xlim(0, self.BUFFER_SIZE)
-            # On retire le ylim(0, 800) fixe pour laisser l'auto-ajustement
-            ax.set_autoscale_on(True) 
+            if i == 1:  # Index 1 correspond à l'EDA
+                # FIXE : L'EDA reste entre 0 et 1000 (ou ajuste selon tes besoins)
+                ax.set_ylim(0, 1000)
+                ax.set_autoscale_on(False)
+            else:
+                # DYNAMIQUE : Pour PPG et PZT
+                ax.set_autoscale_on(True) 
 
     def update_axis(self, ax, buffer):
         """Ajuste dynamiquement les limites Y d'un axe avec une marge de 10%."""
         if len(buffer) > 0:
             ymin = min(buffer)
             ymax = max(buffer)
-            # Ajout d'une petite marge pour la visibilité
             margin = (ymax - ymin) * 0.1 if ymax != ymin else 1.0
             ax.set_ylim(ymin - margin, ymax + margin)
 
     def update(self, frame):
         while not self.data_queue.empty():
             data = self.data_queue.get()
-            # On s'assure que data est bien une liste avant d'étendre
             self.ppg_buffer.extend(data.get("ppg", []))
             self.eda_buffer.extend(data.get("eda", []))
             self.pzt_buffer.extend(data.get("pzt", []))
 
-        # Mise à jour des données des lignes
-        for line, buffer, ax in zip(
-            [self.line_ppg, self.line_eda, self.line_pzt],
-            [self.ppg_buffer, self.eda_buffer, self.pzt_buffer],
-            self.axs
-        ):
-            if len(buffer) > 0:
-                line.set_data(range(len(buffer)), list(buffer))
-                # Ajustement automatique de l'échelle Y
-                self.update_axis(ax, buffer)
+        # 1. Mise à jour PPG (Dynamique)
+        if len(self.ppg_buffer) > 0:
+            self.line_ppg.set_data(range(len(self.ppg_buffer)), list(self.ppg_buffer))
+            self.update_axis(self.axs[0], self.ppg_buffer)
+
+        # 2. Mise à jour EDA (Échelle FIXE)
+        if len(self.eda_buffer) > 0:
+            self.line_eda.set_data(range(len(self.eda_buffer)), list(self.eda_buffer))
+            # On n'appelle PAS update_axis ici, donc l'échelle reste à (0, 1000)
+
+        # 3. Mise à jour PZT (Dynamique)
+        if len(self.pzt_buffer) > 0:
+            self.line_pzt.set_data(range(len(self.pzt_buffer)), list(self.pzt_buffer))
+            self.update_axis(self.axs[2], self.pzt_buffer)
 
         return self.line_ppg, self.line_eda, self.line_pzt
 
@@ -63,7 +70,7 @@ class RealTimePlotter:
             self.update, 
             interval=100, 
             cache_frame_data=False,
-            blit=False  # On désactive blit pour permettre la mise à jour des axes
+            blit=False 
         )
         plt.tight_layout()
         plt.show()
