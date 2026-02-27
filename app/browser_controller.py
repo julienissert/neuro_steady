@@ -83,26 +83,37 @@ class BrowserController:
         elif action == "hard_block_start" or action == "hard_block_update":
             js_block = """
             if(!document.getElementById('neuro-hard-block')) {
+                // 1. On cache le contenu original pour forcer la coupure visuelle
+                document.body.style.overflow = 'hidden'; 
+                
                 let overlay = document.createElement('div');
                 overlay.id = 'neuro-hard-block';
                 overlay.style.position = 'fixed';
-                overlay.style.top = '0'; left: '0'; width = '100vw'; height = '100vh';
-                overlay.style.backgroundColor = 'rgba(236, 240, 241, 0.95)'; // Fond clair apaisant
+                overlay.style.top = '0'; 
+                overlay.style.left = '0'; 
+                overlay.style.width = '100vw'; 
+                overlay.style.height = '100vh';
+                overlay.style.backgroundColor = 'rgba(255, 255, 255, 0.98)'; // Presque opaque
                 overlay.style.color = '#2c3e50';
                 overlay.style.display = 'flex';
                 overlay.style.flexDirection = 'column';
                 overlay.style.justifyContent = 'center';
                 overlay.style.alignItems = 'center';
-                overlay.style.fontFamily = 'sans-serif';
-                overlay.style.zIndex = '999999';
+                overlay.style.fontFamily = 'Helvetica, Arial, sans-serif';
+                overlay.style.zIndex = '2147483647'; // Maximum possible pour passer devant tout
                 
                 overlay.innerHTML = `
-                    <h1 style="font-size: 40px; margin-bottom:10px;">Surcharge Cognitive Détectée</h1>
-                    <p style="font-size: 20px; max-width: 600px; text-align: center;">
-                        Votre corps montre des signes de stress numérique (Système Nerveux Sympathique activé).<br><br>
-                        <b>Respirez lentement (6 à 12 cycles/min).</b><br>
-                        L'interface se débloquera quand vos constantes cardiaques et cutanées seront stabilisées.
-                    </p>
+                    <div style="text-align: center; padding: 20px;">
+                        <h1 style="font-size: 42px; color: #e74c3c;">⏸️ PAUSE OBLIGATOIRE</h1>
+                        <p style="font-size: 22px; max-width: 600px; line-height: 1.6;">
+                            <b>Surcharge Cognitive Détectée.</b><br><br>
+                            Votre rythme cardiaque ou respiratoire est trop élevé.<br>
+                            Instagram est bloqué jusqu'à ce que vous retrouviez votre calme.
+                        </p>
+                        <div style="margin-top: 30px; font-style: italic; color: #7f8c8d;">
+                            Expirez profondément...
+                        </div>
+                    </div>
                 `;
                 document.body.appendChild(overlay);
             }
@@ -110,7 +121,12 @@ class BrowserController:
             self._safe_execute(js_block)
 
         elif action == "hard_block_end":
-            self._safe_execute("let el = document.getElementById('neuro-hard-block'); if(el) el.remove();")
+            # On réactive le scroll et on enlève l'overlay
+            self._safe_execute("""
+                document.body.style.overflow = 'auto';
+                let el = document.getElementById('neuro-hard-block'); 
+                if(el) el.remove();
+            """)
 
     def _safe_execute(self, script):
         """Fonction utilitaire pour éviter les crashs si la page charge."""
