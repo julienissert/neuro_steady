@@ -229,7 +229,6 @@ raw_results/
 # On ignore les graphiques générés automatiquement (ils seront recréés par le script)
 analysis/plots/
 *.png
-*.pdf
 
 # --- SYSTÈME & IDE ---
 .DS_Store
