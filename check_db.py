@@ -8,15 +8,15 @@ def check_database():
     
     try:
         client = MongoClient(uri, serverSelectionTimeoutMS=5000)
-        db = client["neuro_steady"] # On utilise bien l'underscore
+        db = client["neuro_steady"] 
         
         print("\n=== VÉRIFICATION RÉELLE DE LA BASE NEURO_STEADY ===")
         collections = db.list_collection_names()
         print(f"Collections trouvées sur le serveur : {collections}")
 
-        # 1. Vérification Metrics (Là où tu viens d'écrire)
+        # 1. Vérification Metrics 
         print("\n--- Données Metrics (metrics_calc) ---")
-        # On pointe sur le nom exact vu dans ton log de succès
+    
         count = db.metrics_calc.count_documents({}) 
         print(f"Nombre total de documents dans metrics_calc : {count}")
         

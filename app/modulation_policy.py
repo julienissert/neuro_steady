@@ -2,7 +2,7 @@ import numpy as np
 import time
 import numpy as np
 from biosppy.signals import resp, bvp,eda
-# On ignore l'EDA pour l'instant comme tu as dit
+
 
 class PhysiologicalPolicy:
     def __init__(self, config):
@@ -25,12 +25,11 @@ class PhysiologicalPolicy:
         # Suivi EDA (Conductance)
         self.last_eda_peak_time = 0
 
-        # --- NOUVEAU : Buffer glissant pour calculer la fréquence respiratoire ---
         # On garde les 15 dernières secondes en mémoire (15 sec * 1000 échantillons/sec = 15000)
         self.pzt_buffer = []
         self.max_pzt_buffer_size = 1500 
 
-        self.sampling_rate = 100  # BioSPPy a absolument besoin de la fréquence d'échantillonnage
+        self.sampling_rate = 100  # BioSPPy a  besoin de la fréquence d'échantillonnage
         
         # Buffers pour BioSPPy (on garde par exemple 10-15 secondes de signal)
         self.raw_buffer = {'pzt': [], 'ppg': [], 'eda': []}
@@ -53,7 +52,7 @@ class PhysiologicalPolicy:
         for key in ['pzt', 'ppg', 'eda']:
             if key in bio_data_chunk:
                 self.raw_buffer[key].extend(bio_data_chunk[key])
-                # Ajustement automatique à la fréquence (ex: 1500 points pour 15s à 100Hz)
+                # Ajustement automatique à la fréquence
                 if len(self.raw_buffer[key]) > self.max_buffer_size:
                     self.raw_buffer[key] = self.raw_buffer[key][-self.max_buffer_size:]
 
@@ -80,7 +79,7 @@ class PhysiologicalPolicy:
                 if len(b_out['heart_rate']) > 0:
                     current_heart_rate = float(b_out['heart_rate'][-1])
                 
-                # --- EDA (Seulement si importé) ---
+                # --- EDA ----
                 try:
                     e_out = eda.eda(signal=np.array(self.raw_buffer['eda']), 
                                     sampling_rate=self.sampling_rate, show=False)
@@ -89,7 +88,6 @@ class PhysiologicalPolicy:
                     current_eda_clean = 0.0
 
             except Exception as e:
-                # Si tu vois ce message, c'est que le signal est trop haché
                 print(f"BioSPPy Processing Error: {e}")
 
        

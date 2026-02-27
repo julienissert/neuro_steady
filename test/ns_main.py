@@ -119,12 +119,12 @@ class NeuroSteadyApp:
         self.sequence = self.generate_sequence()
         self.frame.destroy() 
         
-        # FORCE fg="black" pour les stimuli
+  
         self.stim_label = tk.Label(self.root, text="", font=("Arial", 160, "bold"), bg=BG_COLOR, fg="black")
         self.stim_label.pack(expand=True)
         
         self.root.bind("<space>", self.on_press)
-        self.root.focus_set() # Crucial pour capturer le clavier sur Mac
+        self.root.focus_set() 
         self.run_trial()
 
     def run_trial(self):
@@ -137,7 +137,7 @@ class NeuroSteadyApp:
 
     def show_stimulus(self):
         self.root.configure(bg=BG_COLOR)
-        # FORCE fg="black" ici aussi
+
         self.stim_label.config(text=self.sequence[self.current_index], bg=BG_COLOR, fg="black")
         self.root.update() 
         
@@ -192,7 +192,7 @@ class NeuroSteadyApp:
         self.db.log_nback_results(data)
         
         self.root.configure(bg=BG_COLOR)
-        # FORCE fg="black" pour les résultats
+
         self.stim_label.config(text=f"COMPLETE\n\nHits: {hits}/{TARGET_COUNT}\nFA: {fa}", font=("Arial", 25), bg=BG_COLOR, fg="black")
         self.root.update()
 

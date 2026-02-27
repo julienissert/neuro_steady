@@ -8,10 +8,9 @@ class MongoDBHandler:
         try:
             # serverSelectionTimeoutMS à 2000 permet de ne pas bloquer le script indéfiniment si la DB est hors ligne
             self.client = MongoClient(uri, serverSelectionTimeoutMS=2000)
-            self.client.admin.command('ping') # Vérifie que la connexion est bien active
+            self.client.admin.command('ping') # Pour vérifier que la connexion est bien active
             self.db = self.client[db_name]
 
-            # --- NOUVEAU : Création explicite des collections manquantes ---
             collections_requises = [
                 'sessions',
                 'biometrics_raw',
@@ -85,9 +84,9 @@ class MongoDBHandler:
             "state": metrics.get('state'),
             "mean_eda": metrics.get('mean_eda'),
             "mean_ppg": metrics.get('mean_ppg'),
-            "mean_pzt": metrics.get('mean_pzt'),             # <-- Modifié
-            "avg_scroll_rpm": metrics.get('avg_scroll_rpm'), # <-- Modifié
-            "total_scrolls": metrics.get('total_scrolls')    # <-- Garanti d'être enregistré
+            "mean_pzt": metrics.get('mean_pzt'),           
+            "avg_scroll_rpm": metrics.get('avg_scroll_rpm'),
+            "total_scrolls": metrics.get('total_scrolls')    
         }
         try:
             self.metrics_col.insert_one(document)

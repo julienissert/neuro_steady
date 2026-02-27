@@ -94,17 +94,17 @@ def main():
                     if action:
                         db.log_event(session_id, "modulation_applied", {
                             "type": action,
-                            "eda_at_trigger": metrics['eda_clean'], # Nouveau nom
-                            "resp_at_trigger": metrics['resp_rate'], # Nouveau nom
+                            "eda_at_trigger": metrics['eda_clean'], 
+                            "resp_at_trigger": metrics['resp_rate'], 
                             "rpm_at_trigger": metrics['avg_scroll_rpm']
                         })
                         browser.apply_modulation(action)
 
         except Exception as e:
-            # Ce print vous affichera désormais des erreurs plus précises s'il y en a d'autres
+        
             print("Erreur thread expérience :", e)
             import traceback
-            traceback.print_exc() # Optionnel : pour voir exactement quelle ligne a planté
+            traceback.print_exc()
 
     experiment_thread = threading.Thread(target=experiment_loop, daemon=True)
     experiment_thread.start()

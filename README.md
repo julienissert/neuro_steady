@@ -58,7 +58,7 @@ Les graphiques sont automatiquement triés dans l'arborescence suivante pour fac
 
 \# Via le script d'installation (recommandé)
 sh install.sh
-
+## Check dans le fichier pour voir si votre ordi est sous mac ou windows et changer le commentaire en fonction.
 # Manuellement
 pip install -r requirements.txt
 playwright install chromium
@@ -67,16 +67,16 @@ playwright install chromium
 
 ### Identifiants Instagram (Compte Test)
 
--   **Mail** : 
+-   **Email** : 
 julien.issert.etu@univ-lemans.fr
--   **Password** : 
+-   **Mot de passe** : 
 Frigidly3-Padded9-Daunting6-Prissy3-Lushness7
 # neuro-steady
 
-## Connecting the card
+## Connexion à la carte
 
-1. Link the card ...BB-46 to the bluetoooth
-2. Connect the sensors to the card 
+1. Connexion au Bluetooth de la carte 
+2. Connecter les capteurs à la carte
     - PPG : canal 1
     - EDA : canal 2
     - PZT : canal 3

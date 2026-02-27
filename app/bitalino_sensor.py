@@ -30,7 +30,6 @@ class BitalinoMock:
         elapsed_time = time.time() - self.start_time
         
         # --- NOUVEAU MODÈLE D'ÉVOLUTION DU STRESS (4 PHASES) ---
-        # Vous pouvez ajuster ces durées (en secondes) pour vos tests rapides
         phase_1_rest = 120.0       # 1. Repos initial
         phase_2_ramp = 30.0       # 2. Montée du stress (Hyperstimulation due au scroll)
         phase_3_plateau = 20.0    # 3. Plateau (L'utilisateur est en plein "mindless scrolling")
@@ -68,7 +67,7 @@ class BitalinoMock:
         # 1. EDA : Montée très nette liée à la charge cognitive
         base_eda = 5.0
         stress_eda = 20.0
-        # Ajout d'une dérive lente "organique" (Slow drift typique de la conductance cutanée)
+        # Ajout d'une dérive lente "organique" 
         eda_drift = math.sin(elapsed_time * 0.1) * 1.5 
         current_eda_mean = base_eda + (stress_factor * (stress_eda - base_eda)) + eda_drift
         
@@ -98,7 +97,7 @@ class BitalinoMock:
             # Onde EDA (Stress) + pics phasiques aléatoires
             eda_noise = random.uniform(-0.5, 0.5) 
             if stress_factor > 0.5 and random.random() > 0.98:
-                eda_noise += random.uniform(2, 5) # Simule une réponse galvanique soudaine
+                eda_noise += random.uniform(2, 5) 
             eda_data.append(current_eda_mean + eda_noise)
 
             # Onde PZT (Respiration)
@@ -132,7 +131,7 @@ class BitalinoReal:
         else:
             self.mac_address = mac_address
 
-        # Nettoyage spécifique pour Windows : s'assurer que le port est en majuscule (ex: com3 -> COM3)
+        # Nettoyage spécifique pour Windows : s'assurer que le port est en majuscule 
         if self.os_type == 'Windows':
             self.mac_address = self.mac_address.upper()
 

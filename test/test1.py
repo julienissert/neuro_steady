@@ -1,5 +1,5 @@
 import matplotlib
-# Force l'utilisation du backend compatible Mac avant d'importer pyplot
+
 matplotlib.use('macosx') 
 
 import bitalino
@@ -10,7 +10,7 @@ import sys
 from collections import deque
 
 # --- CONFIGURATION ---
-macAddress = '/dev/tty.BITalino-46-BB' # <-- VERIFIE CE CHEMIN
+macAddress = '/dev/tty.BITalino-46-BB' # 
 acqChannels = [1, 2, 3] 
 samplingRate = 1000      
 window_seconds = 5       
@@ -70,7 +70,6 @@ def update(frame):
         raw_data = device.read(n_samples) 
         
         # DEBUG : Affiche un point dans la console à chaque paquet reçu
-        # Si tu ne vois pas de points, c'est que le BITalino n'envoie rien !
         print(".", end="", flush=True) 
 
     except Exception as e:
@@ -100,7 +99,7 @@ def update(frame):
         # Mise à jour des échelles Y (Auto-scale sur les 1000 derniers points réels)
         # On évite de prendre tout le buffer s'il est encore rempli de zéros au début
         def get_range(data_list):
-            recent = data_list[-500:] # Regarde la dernière demi-seconde
+            recent = data_list[-500:] 
             if np.max(recent) == 0 and np.min(recent) == 0: return 0, 1024 # Valeurs par défaut
             return np.min(recent) - 10, np.max(recent) + 10
 
