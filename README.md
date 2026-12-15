@@ -1,8 +1,8 @@
-# 🔬 NeuroSteady Protocol v3.10
+# NeuroSteady Protocol v3.10
 
 Système intégré d'acquisition de données physiologiques (**BITalino**) et d'évaluation cognitive (**N-Back**) sous stimulation par contenu digital. Ce protocole permet d'étudier l'impact du scrolling social sur les fonctions exécutives et le stress.
 
-## 🚀 Lancement Rapide (Le Hub)
+## Lancement Rapide (Le Hub)
 
 Le script `ns_hub.py` est l'orchestrateur central. Il gère automatiquement l'enchaînement des phases (PRE-test, Instagram, POST-test) et l'analyse des données.
 
@@ -35,7 +35,7 @@ Génère l'intégralité des rapports de la base MongoDB sans lancer de test (mo
 python ns_hub.py --report-all
 ```
 ---
-## 📊 Structure des Résultats (`analysis/plots/`)
+## Structure des Résultats (`analysis/plots/`)
 
 Les graphiques sont automatiquement triés dans l'arborescence suivante pour faciliter l'exportation vers tes publications :
 
@@ -43,7 +43,7 @@ Les graphiques sont automatiquement triés dans l'arborescence suivante pour fac
 -   `**users/**` : Évolution longitudinale de chaque sujet (Suivi des performances sur plusieurs jours).
 -   `**global/**` : Analyse de cohorte (Statistiques globales de l'étude sur tous les participants).
 
-## ⚙️ Configuration & Arguments
+## Configuration & Arguments
 
 ## **ArgumentFonction**
 - `--id` : Définit l'identifiant du sujet (saute le prompt interactif).
@@ -65,12 +65,9 @@ playwright install chromium
 ```
 --- 
 
-### Identifiants Instagram (Compte Test)
-
 -   **Email** : 
 julien.issert.etu@univ-lemans.fr
--   **Mot de passe** : 
-Frigidly3-Padded9-Daunting6-Prissy3-Lushness7
+
 # neuro-steady
 
 ## Connexion à la carte
